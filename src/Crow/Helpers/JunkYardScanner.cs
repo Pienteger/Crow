@@ -11,6 +11,16 @@ public static class JunkYardScanner
     /// <returns>A leaky enumerable collection of JunkYard objects found in the specified directories.</returns>
     public static IEnumerable<JunkYard> ScanJunkYards(this Configuration config)
     {
+        if (NtfsMasterFileTableScanner.TryScan(config, out var mftJunkYards))
+        {
+            foreach (var junkYard in mftJunkYards)
+            {
+                yield return junkYard;
+            }
+
+            yield break;
+        }
+
         var validPaths = config.LookIns
             .Where(p => !string.IsNullOrEmpty(p))
             .Select(p => new DirectoryInfo(p));
@@ -24,12 +34,12 @@ public static class JunkYardScanner
         }
     }
 
-    private static long GetFileSize(string filePath)
+    internal static long GetFileSize(string filePath)
     {
         return File.Exists(filePath) ? new FileInfo(filePath).Length : 0;
     }
 
-    private static long CalculateDirectorySize(DirectoryInfo directory)
+    internal static long CalculateDirectorySize(DirectoryInfo directory)
     {
         if (directory is not {Exists: true})
             return 0;
@@ -70,8 +80,6 @@ public static class JunkYardScanner
             {
                 yield return junkYard;
             }
-
-            yield break;
         }
 
         foreach (var junkYard1 in SearchSubDirectories(config, directories))
@@ -83,10 +91,10 @@ public static class JunkYardScanner
     private static bool CheckForJunkFiles(
         FileInfo[] files, DirectoryInfo[] directories, Configuration config, out IEnumerable<JunkYard> junkYards)
     {
-        var validFiles = files.Where(f => Sherlock.MatchesPattern(config.LookFor, f.Name.AsSpan(), MatchType.Win32))
-            .ToList();
+        var hasMarkerFile = files.Any(f => Sherlock.MatchesPattern(config.LookFor, f.Name.AsSpan(), MatchType.Win32));
+        var hasMarkerDirectory = directories.Any(d => Sherlock.MatchesPattern(config.LookFor, d.Name.AsSpan(), MatchType.Win32));
 
-        if (validFiles.Count == 0)
+        if (!hasMarkerFile && !hasMarkerDirectory)
         {
             junkYards = [];
             return false;

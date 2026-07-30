@@ -11,6 +11,8 @@ public static class Program
 
     public static void Main(string[] args)
     {
+        Console.OutputEncoding = Encoding.UTF8;
+
         if (!ValidateArguments(args))
         {
             return;
@@ -195,7 +197,10 @@ public static class Program
 
         AnsiConsole.Write(rule);
 
-        return junkYards.Distinct();
+        return junkYards
+            .Distinct()
+            .OrderByDescending(junkYard => junkYard.Size)
+            .ThenBy(junkYard => junkYard.Path, StringComparer.OrdinalIgnoreCase);
     }
 
     private static bool AskForRemovalConfirmation()

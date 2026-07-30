@@ -27,7 +27,7 @@ public class ArrayExtensionsTests
     [TestMethod]
     public void IndexOf_ShouldReturnNegativeOne_WhenArrayIsNull()
     {
-        string[] array = null;
+        string[]? array = null;
         string value = "banana";
         int result = array.IndexOf(value);
         result.Should().Be(-1);
