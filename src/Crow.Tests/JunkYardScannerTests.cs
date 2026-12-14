@@ -21,7 +21,7 @@ public class JunkYardScannerTests
         workspace.CreateDirectory("parent", "child", "bin");
         workspace.CreateFile("parent", "child", "bin", "child.dll");
 
-        var config = new Configuration
+        var config = new ScanDeleteConfiguration
         {
             LookFor = "*.csproj",
             LookIns = [parent],
@@ -46,7 +46,7 @@ public class JunkYardScannerTests
         workspace.CreateDirectory("repo", "bin");
         workspace.CreateFile("repo", "bin", "app.dll");
 
-        var config = new Configuration
+        var config = new ScanDeleteConfiguration
         {
             LookFor = ".git",
             LookIns = [project],

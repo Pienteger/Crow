@@ -14,8 +14,8 @@ public class ConfigurationTests
             $"{Flags.LF} *csproj {Flags.IN} \"C:\\Users\\Mahmud\\RiderProjects\\\" {Flags.RM} \"test 1\" bin obj test2";
 
         // Act
-        var config = Configuration.Parse(strConfig);
-        var expectation = new Configuration
+        var config = ScanDeleteConfiguration.Parse(strConfig);
+        var expectation = new ScanDeleteConfiguration
         {
             LookFor = "*csproj",
             RemoveCandidates = ["test 1", "bin", "obj", "test2"],
@@ -36,7 +36,7 @@ public class ConfigurationTests
         // Act
         try
         {
-            _ = Configuration.Parse(strConfig);
+            _ = ScanDeleteConfiguration.Parse(strConfig);
             throw new Exception();
         }
         catch (Exception e)
@@ -44,5 +44,27 @@ public class ConfigurationTests
             // Assert
             e.Should().BeOfType<ArgumentException>();
         }
+    }
+
+    [TestMethod]
+    public void Parse_Should_Keep_Spaces_In_Path_Args()
+    {
+        string[] args = [Flags.LF, "*.csproj", Flags.IN, @"C:\My Projects", Flags.RM, "bin", Flags.IG, @"C:\My Projects\Old Stuff"];
+
+        var config = ScanDeleteConfiguration.Parse(args);
+
+        config.LookIns.Should().Equal(@"C:\My Projects");
+        config.Ignores.Should().Equal(@"C:\My Projects\Old Stuff");
+    }
+
+    [TestMethod]
+    public void Dev_Parse_Should_Keep_Spaces_In_Path_Args()
+    {
+        string[] args = ["dev", Flags.IN, @"C:\My Projects", Flags.FORCE];
+
+        var config = DevScanConfiguration.Parse(args);
+
+        config.LookIns.Should().Equal(@"C:\My Projects");
+        config.IsForceEnabled.Should().BeTrue();
     }
 }

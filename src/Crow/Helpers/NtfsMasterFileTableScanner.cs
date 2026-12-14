@@ -17,7 +17,7 @@ internal static partial class NtfsMasterFileTableScanner
     private const int ErrorHandleEof = 38;
     private const int UsnBufferSize = 1024 * 1024;
 
-    public static bool TryScan(Configuration config, out IReadOnlyList<JunkYard> junkYards)
+    public static bool TryScan(ScanDeleteConfiguration config, out List<JunkYard> junkYards)
     {
         junkYards = [];
 
@@ -65,7 +65,7 @@ internal static partial class NtfsMasterFileTableScanner
         }
     }
 
-    private static IEnumerable<ScanRoot> GetExistingScanRoots(Configuration config)
+    private static IEnumerable<ScanRoot> GetExistingScanRoots(ScanDeleteConfiguration config)
     {
         foreach (var path in config.LookIns.Where(p => !string.IsNullOrWhiteSpace(p)))
         {
@@ -88,7 +88,7 @@ internal static partial class NtfsMasterFileTableScanner
     }
 
     private static IEnumerable<JunkYard> FindJunkYards(
-        Configuration config,
+        ScanDeleteConfiguration config,
         IReadOnlyCollection<ScanRoot> roots,
         IReadOnlyCollection<ScannedEntry> entries
     )
@@ -116,9 +116,7 @@ internal static partial class NtfsMasterFileTableScanner
             .Where(e => config.RemoveCandidates.Any(target => Sherlock.MatchesPattern(target, e.Entry.Name.AsSpan(), MatchType.Win32)))
             .Select(e => new JunkYard(
                 e.FullPath,
-                e.Entry.IsDirectory
-                    ? JunkYardScanner.CalculateDirectorySize(new DirectoryInfo(e.FullPath))
-                    : JunkYardScanner.GetFileSize(e.FullPath),
+                e.Entry.IsDirectory || !File.Exists(e.FullPath) ? 0 : new FileInfo(e.FullPath).Length,
                 e.Entry.IsDirectory ? JunkType.Directory : JunkType.File
             ));
     }
