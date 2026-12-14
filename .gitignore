@@ -486,3 +486,6 @@ $RECYCLE.BIN/
 # sonar analysis
 .sonarlint
 .sonarqube
+# Local release tooling
+.tools/
+innosetup-*.exe

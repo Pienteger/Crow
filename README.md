@@ -61,11 +61,14 @@ Scans these locations and sorts them by size:
 | Selected by default | Opt-in |
 |---|---|
 | User and Windows temp files, crash dumps, Windows error reports, DirectX shader cache, thumbnail and icon cache | Windows Update downloads, Recycle Bin |
-| Internet cache, Chrome, Edge, Brave and Firefox caches | NVIDIA shader cache |
-| VS Code, Discord, Slack, Teams (classic and new), Postman and Docker Desktop caches | npm, Yarn, pip, NuGet and Gradle caches |
-| Claude, ChatGPT, Cursor and Windsurf caches | pnpm, Bun, uv, Go and Cargo caches |
-| Old app versions left by updates (Postman, Claude, Discord, Slack, GitHub Desktop) | JetBrains and Android Studio caches and logs |
-| | Hugging Face and PyTorch model caches, Docker Desktop logs |
+| Old Windows logs, Windows Defender scan history, Delivery Optimization cache | Windows Installer patch cache, `Windows.old`, Windows component store (DISM) |
+| Internet cache, Chrome, Edge, Brave, Vivaldi, Opera and Firefox caches | NVIDIA shader cache, Spotify offline cache, Docker Desktop logs |
+| VS Code, Discord, Slack, Teams, Postman, Docker Desktop, Figma, Notion, Obsidian and Signal caches | npm, Yarn, pip, NuGet, Gradle, Maven, Bun, uv, Go, Cargo and Dart caches |
+| Claude, ChatGPT, Cursor and Windsurf caches, Steam web cache | JetBrains, Android Studio and Visual Studio caches |
+| Old app versions left by updates (Postman, Claude, Discord, Slack, GitHub Desktop, Figma, WhatsApp) | Hugging Face and PyTorch model caches, Playwright and Puppeteer browsers |
+| Docker and Podman dangling images and build cache | Docker stopped containers, `pnpm store prune`, `dotnet workload clean`, `conda clean` |
+
+Docker, Podman, pnpm, .NET, Conda, DISM and Delivery Optimization are cleaned by running the tool's own prune command, and only show up when the tool is installed.
 
 You pick what to clean from a checklist. The safe locations are already ticked.
 

@@ -281,12 +281,13 @@ public static class Program
         {
             var location = scan.Location;
             var admin = location.RequiresAdmin ? " [grey](admin)[/]" : string.Empty;
+            var isCommand = location.Commands is not null;
             table.AddRow(
                 $"{++c}",
                 Markup.Escape(location.Category),
                 $"{Markup.Escape(location.Name)}{admin}",
-                scan.FileCount.ToString("N0"),
-                scan.Size.ToUnitText(),
+                isCommand ? "[grey]-[/]" : scan.FileCount.ToString("N0"),
+                isCommand ? "[grey]tool prune[/]" : scan.Size.ToUnitText(),
                 location.SelectedByDefault ? "[green]✓[/]" : "[grey]-[/]"
             );
             totalSize += scan.Size;
@@ -309,7 +310,7 @@ public static class Program
         {
             table.AddRow(
                 Markup.Escape(scan.Location.Name),
-                result.FreedBytes.ToUnitText(),
+                result.Note is null ? result.FreedBytes.ToUnitText() : $"[grey]{Markup.Escape(result.Note)}[/]",
                 result.DeletedCount.ToString("N0"),
                 result.SkippedCount == 0 ? "0" : $"[yellow]{result.SkippedCount:N0}[/]"
             );
@@ -416,7 +417,7 @@ public static class Program
                     stopwatch.Start();
                     scans = SystemJunkCleaner
                         .MeasureAll(SystemJunkCatalog.GetLocations(), location => config.OlderThan ?? location.MinAge)
-                        .Where(scan => scan.FileCount > 0)
+                        .Where(scan => scan.FileCount > 0 || scan.Location.Commands is not null)
                         .OrderByDescending(scan => scan.Size)
                         .ToList();
                 }
@@ -458,7 +459,8 @@ public static class Program
             .PageSize(20)
             .NotRequired()
             .InstructionsText("[grey](space to toggle, enter to accept)[/]")
-            .UseConverter(s => Markup.Escape($"{s.Location.Name} ({s.Size.ToUnitText()})"))
+            .UseConverter(s => Markup.Escape(
+                s.Location.Commands is null ? $"{s.Location.Name} ({s.Size.ToUnitText()})" : $"{s.Location.Name} (tool prune)"))
             .AddChoices(scans);
 
         foreach (var scan in defaults)

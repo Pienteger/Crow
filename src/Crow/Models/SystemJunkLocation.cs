@@ -12,6 +12,7 @@
 /// <param name="SelectedByDefault">Whether the location is safe to clean without thinking about it.</param>
 /// <param name="RequiresAdmin">Whether cleaning it fully needs an elevated shell.</param>
 /// <param name="RemoveRoots">Whether the folders in <see cref="Paths"/> are deleted too once empty.</param>
+/// <param name="Commands">Tool commands that clean the location instead of deleting files, such as docker prune.</param>
 public sealed record SystemJunkLocation(
     string Name,
     string Category,
@@ -19,8 +20,12 @@ public sealed record SystemJunkLocation(
     TimeSpan MinAge,
     bool SelectedByDefault,
     bool RequiresAdmin = false,
-    bool RemoveRoots = false
+    bool RemoveRoots = false,
+    IReadOnlyList<ToolCommand>? Commands = null
 );
+
+/// <summary>A program to run, given as its full path, and its arguments.</summary>
+public sealed record ToolCommand(string FileName, string Arguments);
 
 public sealed record SystemJunkScanResult(
     SystemJunkLocation Location,
@@ -29,4 +34,5 @@ public sealed record SystemJunkScanResult(
     TimeSpan MinAge
 );
 
-public sealed record CleanResult(long FreedBytes, int DeletedCount, int SkippedCount);
+/// <param name="Note">What a tool command reported, shown instead of the freed size.</param>
+public sealed record CleanResult(long FreedBytes, int DeletedCount, int SkippedCount, string? Note = null);
