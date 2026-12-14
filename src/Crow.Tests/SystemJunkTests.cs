@@ -1,4 +1,4 @@
-using Crow.Helpers;
+﻿using Crow.Helpers;
 using Crow.Models;
 using FluentAssertions;
 
@@ -214,6 +214,30 @@ public class SystemJunkTests
         result.SkippedCount.Should().BeGreaterThan(0);
         File.Exists(free).Should().BeFalse();
         File.Exists(locked).Should().BeTrue();
+    }
+
+    [TestMethod]
+    public void OldSquirrelVersions_Should_Keep_Newest_And_Clean_Should_Remove_Old_Folders()
+    {
+        var old = Directory.CreateDirectory(Path.Combine(root, "app-9.10.0"));
+        var older = Directory.CreateDirectory(Path.Combine(root, "app-9.2.1"));
+        var newest = Directory.CreateDirectory(Path.Combine(root, "app-10.1.0"));
+        Directory.CreateDirectory(Path.Combine(root, "packages"));
+        WriteFile(Path.Combine(old.FullName, "Postman.exe"), 10, TimeSpan.FromDays(30));
+        Directory.CreateDirectory(Path.Combine(older.FullName, "resources")).CreationTimeUtc = DateTime.UtcNow.AddDays(-60);
+
+        SystemJunkCatalog.OldSquirrelVersions(root).Should().BeEmpty("the newest version is too fresh");
+
+        newest.CreationTimeUtc = DateTime.UtcNow.AddDays(-2);
+        var paths = SystemJunkCatalog.OldSquirrelVersions(root);
+        paths.Should().BeEquivalentTo([old.FullName, older.FullName]);
+
+        var location = new SystemJunkLocation("Old", "Test", paths, TimeSpan.Zero, true, RemoveRoots: true);
+        location.Measure(TimeSpan.Zero).Clean();
+
+        Directory.Exists(old.FullName).Should().BeFalse();
+        Directory.Exists(older.FullName).Should().BeFalse();
+        Directory.Exists(newest.FullName).Should().BeTrue();
     }
 
     private static string WriteFile(string path, int bytes, TimeSpan age)

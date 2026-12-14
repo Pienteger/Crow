@@ -1,4 +1,4 @@
-using System.Collections.Concurrent;
+﻿using System.Collections.Concurrent;
 
 namespace Crow.Helpers;
 
@@ -89,6 +89,14 @@ public static class SystemJunkCleaner
         foreach (var directory in oldDirectories.OrderByDescending(d => d.Length))
         {
             TryDeleteEmptyDirectory(directory);
+        }
+
+        if (scan.Location.RemoveRoots)
+        {
+            foreach (var root in scan.Location.Paths)
+            {
+                TryDeleteEmptyDirectory(root);
+            }
         }
 
         return new CleanResult(freed, deleted, skipped);

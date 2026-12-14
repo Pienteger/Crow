@@ -396,7 +396,10 @@ public static class Program
         stopwatch.Stop();
         DisplayScanFinishedRule(stopwatch);
 
-        return junkYards.Distinct().OrderByDescending(j => j.Size);
+        return junkYards
+            .Distinct()
+            .OrderByDescending(j => j.Size)
+            .ThenBy(j => j.Path, StringComparer.OrdinalIgnoreCase);
     }
 
     private static List<SystemJunkScanResult> PerformSystemJunkScanOperation(SystemJunkConfiguration config)

@@ -11,12 +11,15 @@ public static class JunkYardScanner
     /// <summary>
     /// Finds and retrieves all junkyards based on the specified configuration.
     /// A junkyard is a file or directory matching one of the remove candidates
-    /// that sits next to a file matching the look-for pattern.
+    /// that sits next to a file or directory matching the look-for pattern.
     /// </summary>
     /// <param name="config">The configuration object containing the paths to search for junkyards.</param>
     /// <returns>The JunkYard objects found in the specified directories.</returns>
     public static IEnumerable<JunkYard> ScanJunkYards(this ScanDeleteConfiguration config)
     {
+        if (NtfsMasterFileTableScanner.TryScan(config, out var mftJunkYards))
+            return WithDirectorySizes(mftJunkYards);
+
         var preset = new DevPreset(string.Empty, config.LookFor, config.RemoveCandidates);
         return Scan([preset], config.LookIns, config.Ignores, labelResults: false);
     }
@@ -51,11 +54,10 @@ public static class JunkYardScanner
         SafeFileSystem.ParallelWalk(roots, (directory, _) =>
         {
             var entries = SafeFileSystem.List(directory, withFilePaths: false);
-            var files = entries.Where(e => !e.IsDirectory).ToList();
             var junk = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
             var matchingPresets = presets.Where(preset =>
-                files.Exists(f => Sherlock.MatchesPattern(preset.LookFor, f.Name.AsSpan(), MatchType.Win32)));
+                entries.Exists(f => Sherlock.MatchesPattern(preset.LookFor, f.Name.AsSpan(), MatchType.Win32)));
 
             foreach (var preset in matchingPresets)
             {
@@ -84,6 +86,11 @@ public static class JunkYardScanner
                 .Select(e => e.FullPath);
         });
 
+        return WithDirectorySizes(found);
+    }
+
+    private static List<JunkYard> WithDirectorySizes(IReadOnlyCollection<JunkYard> found)
+    {
         var directories = found.Where(j => j.JunkType == JunkType.Directory).ToList();
         var sizes = SafeFileSystem.GetDirectorySizes(directories.Select(d => d.Path).ToList());
 
