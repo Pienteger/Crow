@@ -62,7 +62,10 @@ Scans these locations and sorts them by size:
 |---|---|
 | User and Windows temp files, crash dumps, Windows error reports, DirectX shader cache | Windows Update downloads |
 | Internet cache, Chrome, Edge, Brave and Firefox caches | NVIDIA shader cache |
-| VS Code, Discord, Slack and Teams caches | npm, Yarn, pip, NuGet and Gradle caches |
+| VS Code, Discord, Slack, Teams (classic and new), Postman and Docker Desktop caches | npm, Yarn, pip, NuGet and Gradle caches |
+| Claude, ChatGPT, Cursor and Windsurf caches | pnpm, Bun, uv, Go and Cargo caches |
+| Old app versions left by updates (Postman, Claude, Discord, Slack, GitHub Desktop) | JetBrains and Android Studio caches and logs |
+| | Hugging Face and PyTorch model caches, Docker Desktop logs |
 
 You pick what to clean from a checklist. The safe locations are already ticked.
 

@@ -1,4 +1,4 @@
-namespace Crow.Helpers;
+﻿namespace Crow.Helpers;
 
 public static class SystemJunkCatalog
 {
@@ -80,12 +80,42 @@ public static class SystemJunkCatalog
                 true
             ),
             new(
-                "App caches (VS Code, Discord, Slack, Teams)",
+                "App caches (VS Code, Discord, Slack, Teams, Postman, Docker Desktop)",
                 APPS,
-                ElectronCaches(roaming, ["Code", "discord", "Slack", Path.Combine("Microsoft", "Teams")]),
+                ElectronCaches(
+                    roaming,
+                    ["Code", "discord", "Slack", Path.Combine("Microsoft", "Teams"), "Postman", "Docker Desktop"]
+                ),
                 TimeSpan.Zero,
                 true
             ),
+            new(
+                "New Teams cache",
+                APPS,
+                ChromiumCaches(
+                    Path.Combine(local, "Packages", "MSTeams_8wekyb3d8bbwe", "LocalCache", "Microsoft", "MSTeams", "EBWebView")
+                ),
+                TimeSpan.Zero,
+                true
+            ),
+            new(
+                "AI app caches (Claude, ChatGPT, Cursor, Windsurf)",
+                APPS,
+                ElectronCaches(roaming, ["Claude", "ChatGPT", "Cursor", "Windsurf"]),
+                TimeSpan.Zero,
+                true
+            ),
+            new(
+                "Old app versions (Postman, Claude, Discord, Slack, GitHub Desktop)",
+                APPS,
+                new[] { "Postman", "AnthropicClaude", "Discord", "slack", "GitHubDesktop" }
+                    .SelectMany(app => OldSquirrelVersions(Path.Combine(local, app)))
+                    .ToList(),
+                TimeSpan.Zero,
+                true,
+                RemoveRoots: true
+            ),
+            new("Docker Desktop logs", APPS, [Path.Combine(local, "Docker", "log")], OneDay, false),
             new(
                 "NVIDIA shader cache",
                 APPS,
@@ -105,6 +135,47 @@ public static class SystemJunkCatalog
             ),
             new("NuGet packages", DEVELOPER, [Path.Combine(home, ".nuget", "packages")], TimeSpan.Zero, false),
             new("Gradle caches", DEVELOPER, [Path.Combine(home, ".gradle", "caches")], TimeSpan.Zero, false),
+            new(
+                "JetBrains IDE caches and logs",
+                DEVELOPER,
+                [
+                    .. SubFolders(Path.Combine(local, "JetBrains"), "caches"),
+                    .. SubFolders(Path.Combine(local, "JetBrains"), "log"),
+                ],
+                TimeSpan.Zero,
+                false
+            ),
+            new(
+                "Android Studio caches and logs",
+                DEVELOPER,
+                [
+                    .. SubFolders(Path.Combine(local, "Google"), "caches", "AndroidStudio*"),
+                    .. SubFolders(Path.Combine(local, "Google"), "log", "AndroidStudio*"),
+                    Path.Combine(home, ".android", "cache"),
+                ],
+                TimeSpan.Zero,
+                false
+            ),
+            new(
+                "Hugging Face and PyTorch model caches",
+                DEVELOPER,
+                [Path.Combine(home, ".cache", "huggingface"), Path.Combine(home, ".cache", "torch")],
+                TimeSpan.Zero,
+                false
+            ),
+            new(
+                "pnpm, Bun, uv, Go and Cargo caches",
+                DEVELOPER,
+                [
+                    Path.Combine(local, "pnpm", "store"),
+                    Path.Combine(home, ".bun", "install", "cache"),
+                    Path.Combine(local, "uv", "cache"),
+                    Path.Combine(local, "go-build"),
+                    Path.Combine(home, ".cargo", "registry", "cache"),
+                ],
+                TimeSpan.Zero,
+                false
+            ),
         ];
 
         return locations
@@ -137,10 +208,33 @@ public static class SystemJunkCatalog
             .ToList();
     }
 
-    private static List<string> SubFolders(string root, string child)
+    private static List<string> SubFolders(string root, string child, string pattern = "*")
     {
         return Directory.Exists(root)
-            ? Directory.EnumerateDirectories(root).Select(p => Path.Combine(p, child)).ToList()
+            ? Directory.EnumerateDirectories(root, pattern).Select(p => Path.Combine(p, child)).ToList()
             : [];
+    }
+
+    /// <summary>
+    /// Squirrel installed apps (Postman, Discord, Slack...) keep every app-x.y.z folder
+    /// after an update. Returns all but the newest, once the newest has been there a day,
+    /// so an old version still running until restart is not pulled from under it.
+    /// </summary>
+    internal static List<string> OldSquirrelVersions(string appRoot)
+    {
+        if (!Directory.Exists(appRoot))
+            return [];
+
+        var versions = Directory
+            .EnumerateDirectories(appRoot, "app-*")
+            .Select(path => (Path: path, Version: Version.TryParse(Path.GetFileName(path)[4..], out var v) ? v : null))
+            .Where(x => x.Version is not null)
+            .OrderByDescending(x => x.Version)
+            .ToList();
+
+        if (versions.Count < 2 || Directory.GetCreationTimeUtc(versions[0].Path) > DateTime.UtcNow - OneDay)
+            return [];
+
+        return versions.Skip(1).Select(x => x.Path).ToList();
     }
 }
