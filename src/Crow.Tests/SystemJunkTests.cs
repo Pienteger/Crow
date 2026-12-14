@@ -240,6 +240,24 @@ public class SystemJunkTests
         Directory.Exists(newest.FullName).Should().BeTrue();
     }
 
+    [TestMethod]
+    public void Clean_Should_Run_Tool_Commands_And_Report_Their_Output()
+    {
+        var cmd = SystemJunkCatalog.FindOnPath("cmd");
+        cmd.Should().NotBeNull();
+
+        var location = new SystemJunkLocation(
+            "Tool", "Test", [], TimeSpan.Zero, true,
+            Commands: [new ToolCommand(cmd!, "/c echo Total reclaimed space: 1MB"), new ToolCommand(cmd!, "/c exit 3")]);
+
+        var result = new SystemJunkScanResult(location, 0, 0, TimeSpan.Zero).Clean();
+
+        result.DeletedCount.Should().Be(1);
+        result.SkippedCount.Should().Be(1);
+        result.Note.Should().Be("Total reclaimed space: 1MB");
+        SystemJunkCatalog.FindOnPath("crow-no-such-tool").Should().BeNull();
+    }
+
     private static string WriteFile(string path, int bytes, TimeSpan age)
     {
         File.WriteAllBytes(path, new byte[bytes]);
