@@ -60,7 +60,7 @@ Scans these locations and sorts them by size:
 
 | Selected by default | Opt-in |
 |---|---|
-| User and Windows temp files, crash dumps, Windows error reports, DirectX shader cache | Windows Update downloads |
+| User and Windows temp files, crash dumps, Windows error reports, DirectX shader cache, thumbnail and icon cache | Windows Update downloads, Recycle Bin |
 | Internet cache, Chrome, Edge, Brave and Firefox caches | NVIDIA shader cache |
 | VS Code, Discord, Slack, Teams (classic and new), Postman and Docker Desktop caches | npm, Yarn, pip, NuGet and Gradle caches |
 | Claude, ChatGPT, Cursor and Windsurf caches | pnpm, Bun, uv, Go and Cargo caches |

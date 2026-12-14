@@ -37,6 +37,14 @@ public static class SystemJunkCatalog
             ),
             new("DirectX shader cache", SYSTEM, [Path.Combine(local, "D3DSCache")], TimeSpan.Zero, true),
             new(
+                "Thumbnail and icon cache",
+                SYSTEM,
+                [Path.Combine(local, "Microsoft", "Windows", "Explorer")],
+                TimeSpan.Zero,
+                true
+            ),
+            new("Recycle Bin", SYSTEM, RecycleBins(), TimeSpan.Zero, false),
+            new(
                 "Windows Update downloads",
                 SYSTEM,
                 [Path.Combine(windows, "SoftwareDistribution", "Download")],
@@ -205,6 +213,26 @@ public static class SystemJunkCatalog
     {
         return apps
             .SelectMany(app => ElectronCacheFolders.Select(cache => Path.Combine(root, app, cache)))
+            .ToList();
+    }
+
+    /// <summary>
+    /// The current user's Recycle Bin folder on every fixed drive. Other users'
+    /// bins are left alone.
+    /// </summary>
+    private static List<string> RecycleBins()
+    {
+        if (!OperatingSystem.IsWindows())
+            return [];
+
+        var sid = System.Security.Principal.WindowsIdentity.GetCurrent().User?.Value;
+        if (sid is null)
+            return [];
+
+        return DriveInfo
+            .GetDrives()
+            .Where(d => d.DriveType == DriveType.Fixed && d.IsReady)
+            .Select(d => Path.Combine(d.RootDirectory.FullName, "$Recycle.Bin", sid))
             .ToList();
     }
 
