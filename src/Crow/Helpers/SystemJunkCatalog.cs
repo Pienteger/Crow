@@ -8,6 +8,7 @@ public static class SystemJunkCatalog
     private const string DEVELOPER = "Developer";
 
     private static readonly TimeSpan OneDay = TimeSpan.FromDays(1);
+    private static readonly TimeSpan OneWeek = TimeSpan.FromDays(7);
 
     private static readonly string[] ChromiumCacheFolders = ["Cache", "Code Cache", "GPUCache"];
     private static readonly string[] ElectronCacheFolders = ["Cache", "Code Cache", "GPUCache", "CachedData"];
@@ -22,6 +23,7 @@ public static class SystemJunkCatalog
         var programData = Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData);
         var windows = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
         var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        var programFilesX86 = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86);
 
         List<SystemJunkLocation> locations =
         [
@@ -36,6 +38,47 @@ public static class SystemJunkCatalog
                 true
             ),
             new("DirectX shader cache", SYSTEM, [Path.Combine(local, "D3DSCache")], TimeSpan.Zero, true),
+            new(
+                "Thumbnail and icon cache",
+                SYSTEM,
+                [Path.Combine(local, "Microsoft", "Windows", "Explorer")],
+                TimeSpan.Zero,
+                true
+            ),
+            new("Recycle Bin", SYSTEM, RecycleBins(), TimeSpan.Zero, false),
+            new(
+                "Windows Defender scan history",
+                SYSTEM,
+                [Path.Combine(programData, "Microsoft", "Windows Defender", "Scans", "History")],
+                OneWeek,
+                true,
+                RequiresAdmin: true
+            ),
+            new(
+                "Old Windows logs",
+                SYSTEM,
+                [Path.Combine(windows, "Logs", "CBS"), Path.Combine(windows, "Logs", "DISM"), Path.Combine(windows, "Panther")],
+                OneWeek,
+                true,
+                RequiresAdmin: true
+            ),
+            new(
+                "Windows Installer patch cache",
+                SYSTEM,
+                [Path.Combine(windows, "Installer", "$PatchCache$")],
+                TimeSpan.Zero,
+                false,
+                RequiresAdmin: true
+            ),
+            new(
+                "Previous Windows installation (Windows.old)",
+                SYSTEM,
+                [Path.Combine(Path.GetPathRoot(windows) ?? "C:\\", "Windows.old")],
+                TimeSpan.Zero,
+                false,
+                RequiresAdmin: true,
+                RemoveRoots: true
+            ),
             new(
                 "Windows Update downloads",
                 SYSTEM,
@@ -73,6 +116,17 @@ public static class SystemJunkCatalog
                 true
             ),
             new(
+                "Vivaldi and Opera caches",
+                BROWSERS,
+                [
+                    .. ChromiumCaches(Path.Combine(local, "Vivaldi", "User Data")),
+                    Path.Combine(local, "Opera Software", "Opera Stable", "Cache"),
+                    Path.Combine(local, "Opera Software", "Opera GX Stable", "Cache"),
+                ],
+                TimeSpan.Zero,
+                true
+            ),
+            new(
                 "Firefox cache",
                 BROWSERS,
                 SubFolders(Path.Combine(local, "Mozilla", "Firefox", "Profiles"), "cache2"),
@@ -80,12 +134,18 @@ public static class SystemJunkCatalog
                 true
             ),
             new(
-                "App caches (VS Code, Discord, Slack, Teams, Postman, Docker Desktop)",
+                "App caches (VS Code, Discord, Slack, Teams, Postman, Docker Desktop, Figma, Notion, Obsidian, Signal)",
                 APPS,
-                ElectronCaches(
-                    roaming,
-                    ["Code", "discord", "Slack", Path.Combine("Microsoft", "Teams"), "Postman", "Docker Desktop"]
-                ),
+                [
+                    .. ElectronCaches(
+                        roaming,
+                        [
+                            "Code", "discord", "Slack", Path.Combine("Microsoft", "Teams"), "Postman", "Docker Desktop",
+                            "Figma", "Notion", "obsidian", "Signal",
+                        ]
+                    ),
+                    Path.Combine(roaming, "Code", "CachedExtensionVSIXs"),
+                ],
                 TimeSpan.Zero,
                 true
             ),
@@ -106,9 +166,9 @@ public static class SystemJunkCatalog
                 true
             ),
             new(
-                "Old app versions (Postman, Claude, Discord, Slack, GitHub Desktop)",
+                "Old app versions (Postman, Claude, Discord, Slack, GitHub Desktop, Figma, WhatsApp)",
                 APPS,
-                new[] { "Postman", "AnthropicClaude", "Discord", "slack", "GitHubDesktop" }
+                new[] { "Postman", "AnthropicClaude", "Discord", "slack", "GitHubDesktop", "Figma", "WhatsApp" }
                     .SelectMany(app => OldSquirrelVersions(Path.Combine(local, app)))
                     .ToList(),
                 TimeSpan.Zero,
@@ -116,6 +176,23 @@ public static class SystemJunkCatalog
                 RemoveRoots: true
             ),
             new("Docker Desktop logs", APPS, [Path.Combine(local, "Docker", "log")], OneDay, false),
+            new(
+                "Steam web cache",
+                APPS,
+                [
+                    Path.Combine(local, "Steam", "htmlcache"),
+                    Path.Combine(programFilesX86, "Steam", "appcache", "httpcache"),
+                ],
+                TimeSpan.Zero,
+                true
+            ),
+            new(
+                "Spotify offline cache",
+                APPS,
+                [Path.Combine(local, "Spotify", "Data"), Path.Combine(local, "Spotify", "Storage")],
+                TimeSpan.Zero,
+                false
+            ),
             new(
                 "NVIDIA shader cache",
                 APPS,
@@ -164,10 +241,9 @@ public static class SystemJunkCatalog
                 false
             ),
             new(
-                "pnpm, Bun, uv, Go and Cargo caches",
+                "Bun, uv, Go and Cargo caches",
                 DEVELOPER,
                 [
-                    Path.Combine(local, "pnpm", "store"),
                     Path.Combine(home, ".bun", "install", "cache"),
                     Path.Combine(local, "uv", "cache"),
                     Path.Combine(local, "go-build"),
@@ -176,12 +252,77 @@ public static class SystemJunkCatalog
                 TimeSpan.Zero,
                 false
             ),
+            new(
+                "Visual Studio component cache",
+                DEVELOPER,
+                SubFolders(Path.Combine(local, "Microsoft", "VisualStudio"), "ComponentModelCache"),
+                TimeSpan.Zero,
+                false
+            ),
+            new("Maven repository", DEVELOPER, [Path.Combine(home, ".m2", "repository")], TimeSpan.Zero, false),
+            new("Dart and Flutter package cache", DEVELOPER, [Path.Combine(local, "Pub", "Cache", "hosted")], TimeSpan.Zero, false),
+            new(
+                "Playwright and Puppeteer browsers",
+                DEVELOPER,
+                [Path.Combine(local, "ms-playwright"), Path.Combine(home, ".cache", "puppeteer")],
+                TimeSpan.Zero,
+                false
+            ),
         ];
+
+        // Tools that clean up after themselves better than deleting their files.
+        // Each only shows up when its program is installed.
+        locations.AddRange(
+        [
+            Tool("Delivery Optimization cache", SYSTEM, true, true,
+                ("powershell", "-NoProfile -Command Delete-DeliveryOptimizationCache -Force")),
+            Tool("Windows component store (DISM)", SYSTEM, false, true,
+                ("dism", "/Online /Cleanup-Image /StartComponentCleanup")),
+            Tool("Docker dangling images and build cache", DEVELOPER, true, false,
+                ("docker", "image prune -f"), ("docker", "builder prune -f")),
+            Tool("Docker stopped containers and unused networks", DEVELOPER, false, false,
+                ("docker", "container prune -f"), ("docker", "network prune -f")),
+            Tool("Podman dangling images", DEVELOPER, true, false, ("podman", "image prune -f")),
+            Tool("pnpm store (unused packages)", DEVELOPER, false, false, ("pnpm", "store prune")),
+            Tool("Leftover .NET workload packs", DEVELOPER, false, false, ("dotnet", "workload clean")),
+            Tool("Conda package cache", DEVELOPER, false, false, ("conda", "clean --all -y")),
+        ]);
 
         return locations
             .Select(l => l with { Paths = l.Paths.Where(Directory.Exists).Distinct(StringComparer.OrdinalIgnoreCase).ToList() })
-            .Where(l => l.Paths.Count > 0)
+            .Where(l => l.Paths.Count > 0 || l.Commands is not null)
             .ToList();
+    }
+
+    /// <summary>
+    /// A location cleaned by running commands. Its commands stay null, which drops
+    /// the location, unless every program is installed.
+    /// </summary>
+    private static SystemJunkLocation Tool(
+        string name, string category, bool selectedByDefault, bool requiresAdmin,
+        params (string Program, string Arguments)[] commands)
+    {
+        var resolved = commands
+            .Select(c => FindOnPath(c.Program) is { } path ? new ToolCommand(path, c.Arguments) : null)
+            .ToList();
+
+        return new SystemJunkLocation(
+            name, category, [], TimeSpan.Zero, selectedByDefault, requiresAdmin,
+            Commands: resolved.TrueForAll(c => c is not null) ? resolved! : null);
+    }
+
+    /// <summary>
+    /// Finds a program the way the shell would, trying each PATHEXT extension.
+    /// </summary>
+    internal static string? FindOnPath(string program)
+    {
+        var extensions = (Environment.GetEnvironmentVariable("PATHEXT") ?? ".EXE;.CMD;.BAT")
+            .Split(';', StringSplitOptions.RemoveEmptyEntries);
+
+        return (Environment.GetEnvironmentVariable("PATH") ?? string.Empty)
+            .Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries)
+            .SelectMany(dir => extensions.Select(ext => Path.Combine(dir.Trim('"'), program + ext)))
+            .FirstOrDefault(File.Exists);
     }
 
     private static List<string> ChromiumCaches(string userDataPath)
@@ -205,6 +346,26 @@ public static class SystemJunkCatalog
     {
         return apps
             .SelectMany(app => ElectronCacheFolders.Select(cache => Path.Combine(root, app, cache)))
+            .ToList();
+    }
+
+    /// <summary>
+    /// The current user's Recycle Bin folder on every fixed drive. Other users'
+    /// bins are left alone.
+    /// </summary>
+    private static List<string> RecycleBins()
+    {
+        if (!OperatingSystem.IsWindows())
+            return [];
+
+        var sid = System.Security.Principal.WindowsIdentity.GetCurrent().User?.Value;
+        if (sid is null)
+            return [];
+
+        return DriveInfo
+            .GetDrives()
+            .Where(d => d.DriveType == DriveType.Fixed && d.IsReady)
+            .Select(d => Path.Combine(d.RootDirectory.FullName, "$Recycle.Bin", sid))
             .ToList();
     }
 
